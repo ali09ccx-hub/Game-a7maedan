@@ -41,23 +41,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.data.PlayerProfile
 import com.example.game.GameEngine
@@ -368,81 +371,83 @@ fun GamePlayScreen(
             }
         }
 
-        // 4. Pro Multi-Touch Landscape Controls (Slide D-Pad Left + Instant Action Buttons Right)
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
-        ) {
-            SlideHorizontalDpad(
-                leftActive = leftHeld,
-                rightActive = rightHeld,
-                onDirectionChanged = { l, r ->
-                    leftHeld = l
-                    rightHeld = r
-                }
-            )
-
+        // 4. Pro Multi-Touch Landscape Controls (Forced physical LTR: D-Pad Left + Action Buttons Right)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
-                InstantArcadeButton(
-                    label = "رمح",
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Filled.Bolt,
-                            contentDescription = "هجوم بالرمح",
-                            tint = KushObsidian,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    },
-                    baseColor = KushGold.copy(alpha = 0.88f),
-                    borderColor = KushAmber,
-                    sizeDp = 62,
-                    onStateChange = { down -> if (down) attackEdge = true },
-                    modifier = Modifier.testTag("control_attack")
+                SlideHorizontalDpad(
+                    leftActive = leftHeld,
+                    rightActive = rightHeld,
+                    onDirectionChanged = { l, r ->
+                        leftHeld = l
+                        rightHeld = r
+                    }
                 )
 
-                InstantArcadeButton(
-                    label = "اندفاع",
-                    icon = {
-                        Text(
-                            text = if (snapshot.dashCooldownRatio >= 0.99f) "⚡" else "${(snapshot.dashCooldownRatio * 100).toInt()}%",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = KushObsidian,
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    baseColor = KushNileCyan.copy(alpha = if (snapshot.dashCooldownRatio >= 0.99f) 0.88f else 0.45f),
-                    borderColor = Color.White,
-                    sizeDp = 62,
-                    onStateChange = { down -> if (down) dashEdge = true },
-                    modifier = Modifier.testTag("control_dash")
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    InstantArcadeButton(
+                        label = "رمح",
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Filled.Bolt,
+                                contentDescription = "هجوم بالرمح",
+                                tint = KushObsidian,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        },
+                        baseColor = KushGold.copy(alpha = 0.88f),
+                        borderColor = KushAmber,
+                        sizeDp = 62,
+                        onStateChange = { down -> if (down) attackEdge = true },
+                        modifier = Modifier.testTag("control_attack")
+                    )
 
-                InstantArcadeButton(
-                    label = "قفز",
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Filled.KeyboardArrowUp,
-                            contentDescription = "قفز",
-                            tint = KushLightText,
-                            modifier = Modifier.size(34.dp)
-                        )
-                    },
-                    baseColor = KushCrimson.copy(alpha = 0.90f),
-                    borderColor = KushGold,
-                    sizeDp = 74,
-                    onStateChange = { down ->
-                        if (down && !jumpHeld) jumpEdge = true
-                        jumpHeld = down
-                    },
-                    modifier = Modifier.testTag("control_jump")
-                )
+                    InstantArcadeButton(
+                        label = "اندفاع",
+                        icon = {
+                            Text(
+                                text = if (snapshot.dashCooldownRatio >= 0.99f) "⚡" else "${(snapshot.dashCooldownRatio * 100).toInt()}%",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = KushObsidian,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        baseColor = KushNileCyan.copy(alpha = if (snapshot.dashCooldownRatio >= 0.99f) 0.88f else 0.45f),
+                        borderColor = Color.White,
+                        sizeDp = 62,
+                        onStateChange = { down -> if (down) dashEdge = true },
+                        modifier = Modifier.testTag("control_dash")
+                    )
+
+                    InstantArcadeButton(
+                        label = "قفز",
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Filled.KeyboardArrowUp,
+                                contentDescription = "قفز",
+                                tint = KushLightText,
+                                modifier = Modifier.size(34.dp)
+                            )
+                        },
+                        baseColor = KushCrimson.copy(alpha = 0.90f),
+                        borderColor = KushGold,
+                        sizeDp = 74,
+                        onStateChange = { down ->
+                            if (down && !jumpHeld) jumpEdge = true
+                            jumpHeld = down
+                        },
+                        modifier = Modifier.testTag("control_jump")
+                    )
+                }
             }
         }
 
@@ -618,6 +623,7 @@ private fun SlideHorizontalDpad(
     rightActive: Boolean,
     onDirectionChanged: (Boolean, Boolean) -> Unit
 ) {
+    val currentOnDirectionChanged by rememberUpdatedState(onDirectionChanged)
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
@@ -627,16 +633,16 @@ private fun SlideHorizontalDpad(
                     while (true) {
                         val event = awaitPointerEvent()
                         val pressedPointer = event.changes.firstOrNull { it.pressed }
-                        if (pressedPointer == null || event.type == PointerEventType.Release) {
-                            onDirectionChanged(false, false)
-                            if (event.changes.none { it.pressed }) break
+                        if (pressedPointer == null) {
+                            currentOnDirectionChanged(false, false)
+                            break
                         } else {
                             val x = pressedPointer.position.x
                             val half = size.width / 2f
                             if (x < half) {
-                                onDirectionChanged(true, false)
+                                currentOnDirectionChanged(true, false)
                             } else {
-                                onDirectionChanged(false, true)
+                                currentOnDirectionChanged(false, true)
                             }
                         }
                     }
