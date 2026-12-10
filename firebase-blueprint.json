@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Kush Legend warrior progression, currency, and Sudanese relic upgrade levels",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID"
+        },
+        "heroTitle": {
+          "type": "string",
+          "description": "Warrior display name or title"
+        },
+        "highestUnlockedStage": {
+          "type": "integer",
+          "description": "Highest unlocked stage from 1 to 120"
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Meroe Gold Coins earned in stages"
+        },
+        "gems": {
+          "type": "integer",
+          "description": "Nile Gems earned from bosses and milestones"
+        },
+        "totalDeaths": {
+          "type": "integer",
+          "description": "Total warrior deaths across all stages"
+        },
+        "totalKills": {
+          "type": "integer",
+          "description": "Total enemies and bosses defeated"
+        },
+        "maxHeartsLevel": {
+          "type": "integer",
+          "description": "Karkade Elixir upgrade level (0..6)"
+        },
+        "spearPowerLevel": {
+          "type": "integer",
+          "description": "Meroe Golden Spear upgrade level (0..6)"
+        },
+        "dashMasteryLevel": {
+          "type": "integer",
+          "description": "Gazelle Leap & Lightning Dash level (0..5)"
+        },
+        "jabanaSpeedLevel": {
+          "type": "integer",
+          "description": "Jabana Coffee speed upgrade level (0..5)"
+        },
+        "nileShieldLevel": {
+          "type": "integer",
+          "description": "Savanna Shield upgrade level (0..5)"
+        },
+        "amuletLuckLevel": {
+          "type": "integer",
+          "description": "Nile Amulet coin multiplier level (0..5)"
+        },
+        "bossesDefeatedCount": {
+          "type": "integer",
+          "description": "Number of chapter bosses defeated (0..6)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on update via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "heroTitle",
+        "highestUnlockedStage",
+        "coins",
+        "gems",
+        "totalDeaths",
+        "totalKills",
+        "maxHeartsLevel",
+        "spearPowerLevel",
+        "dashMasteryLevel",
+        "jabanaSpeedLevel",
+        "nileShieldLevel",
+        "amuletLuckLevel",
+        "bossesDefeatedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StageRecord": {
+      "title": "StageRecord",
+      "description": "Completion metrics for a specific stage (1..120)",
+      "type": "object",
+      "properties": {
+        "stageNumber": {
+          "type": "integer",
+          "description": "Stage number from 1 to 120"
+        },
+        "cleared": {
+          "type": "boolean",
+          "description": "Whether the stage has been completed"
+        },
+        "stars": {
+          "type": "integer",
+          "description": "Star rating from 0 to 3"
+        },
+        "bestTimeMs": {
+          "type": "integer",
+          "description": "Best completion time in milliseconds"
+        },
+        "deathsInStage": {
+          "type": "integer",
+          "description": "Total deaths recorded in this stage"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on update via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "stageNumber",
+        "cleared",
+        "stars",
+        "bestTimeMs",
+        "deathsInStage",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerProfile"
+      },
+      "description": "Per-user game profile, currency, and upgrade levels"
+    },
+    "/users/{userId}/stageRecords/{stageId}": {
+      "schema": {
+        "$ref": "#/entities/StageRecord"
+      },
+      "description": "Per-stage completion and record stats for the user"
+    }
+  }
+}

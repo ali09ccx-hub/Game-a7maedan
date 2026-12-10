@@ -1,0 +1,6 @@
+{
+  "name": "أسطورة كوش",
+  "description": "لعبة منصات أكشن 2D بفن البكسل الأسطوري بطابع سوداني، أكثر من 120 مرحلة صعبة وزعماء كل 20 مرحلة ومتجر تطويرات وقصة ملحمية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

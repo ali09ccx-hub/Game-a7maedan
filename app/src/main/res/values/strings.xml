@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">أسطورة كوش</string>
+    <string name="game_subtitle">صعود ود النيل — انتقام الملوك</string>
+    <string name="sign_in_google">الدخول بحساب Google</string>
+    <string name="sign_in_hint">سجّل الدخول لحفظ تقدمك في الـ 120 مرحلة والذهب والتطويرات سحابياً</string>
+    <string name="play_continue">تابع المغامرة</string>
+    <string name="stage_select">خريطة المراحل (120)</string>
+    <string name="shop_title">دكان العجائب السوداني</string>
+    <string name="story_title">سفر أسطورة كوش</string>
+    <string name="sign_out">تسجيل الخروج</string>
+</resources>

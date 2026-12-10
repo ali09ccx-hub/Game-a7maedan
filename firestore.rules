@@ -1,0 +1,123 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.heroTitle is string && data.heroTitle.size() >= 2 && data.heroTitle.size() <= 40 &&
+             data.highestUnlockedStage is int && data.highestUnlockedStage >= 1 && data.highestUnlockedStage <= 120 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 99999999 &&
+             data.gems is int && data.gems >= 0 && data.gems <= 9999999 &&
+             data.totalDeaths is int && data.totalDeaths >= 0 && data.totalDeaths <= 99999999 &&
+             data.totalKills is int && data.totalKills >= 0 && data.totalKills <= 99999999 &&
+             data.maxHeartsLevel is int && data.maxHeartsLevel >= 0 && data.maxHeartsLevel <= 6 &&
+             data.spearPowerLevel is int && data.spearPowerLevel >= 0 && data.spearPowerLevel <= 6 &&
+             data.dashMasteryLevel is int && data.dashMasteryLevel >= 0 && data.dashMasteryLevel <= 5 &&
+             data.jabanaSpeedLevel is int && data.jabanaSpeedLevel >= 0 && data.jabanaSpeedLevel <= 5 &&
+             data.nileShieldLevel is int && data.nileShieldLevel >= 0 && data.nileShieldLevel <= 5 &&
+             data.amuletLuckLevel is int && data.amuletLuckLevel >= 0 && data.amuletLuckLevel <= 5 &&
+             data.bossesDefeatedCount is int && data.bossesDefeatedCount >= 0 && data.bossesDefeatedCount <= 6 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStageRecord(data) {
+      return data.stageNumber is int && data.stageNumber >= 1 && data.stageNumber <= 120 &&
+             data.cleared is bool &&
+             data.stars is int && data.stars >= 0 && data.stars <= 3 &&
+             data.bestTimeMs is int && data.bestTimeMs >= 0 && data.bestTimeMs <= 36000000 &&
+             data.deathsInStage is int && data.deathsInStage >= 0 && data.deathsInStage <= 9999999 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'heroTitle', 'highestUnlockedStage', 'coins', 'gems',
+                         'totalDeaths', 'totalKills', 'maxHeartsLevel', 'spearPowerLevel',
+                         'dashMasteryLevel', 'jabanaSpeedLevel', 'nileShieldLevel',
+                         'amuletLuckLevel', 'bossesDefeatedCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'heroTitle', 'highestUnlockedStage', 'coins', 'gems',
+                         'totalDeaths', 'totalKills', 'maxHeartsLevel', 'spearPowerLevel',
+                         'dashMasteryLevel', 'jabanaSpeedLevel', 'nileShieldLevel',
+                         'amuletLuckLevel', 'bossesDefeatedCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPlayerProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidPlayerProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'heroTitle', 'highestUnlockedStage', 'coins', 'gems',
+                         'totalDeaths', 'totalKills', 'maxHeartsLevel', 'spearPowerLevel',
+                         'dashMasteryLevel', 'jabanaSpeedLevel', 'nileShieldLevel',
+                         'amuletLuckLevel', 'bossesDefeatedCount', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /stageRecords/{stageId} {
+        allow get: if isOwner(userId) && isValidId(stageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(stageId) &&
+                         incoming().keys().hasAll([
+                           'stageNumber', 'cleared', 'stars', 'bestTimeMs',
+                           'deathsInStage', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'stageNumber', 'cleared', 'stars', 'bestTimeMs',
+                           'deathsInStage', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStageRecord(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(stageId) &&
+                         incoming().stageNumber == existing().stageNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidStageRecord(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'cleared', 'stars', 'bestTimeMs', 'deathsInStage', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(stageId);
+      }
+    }
+  }
+}
