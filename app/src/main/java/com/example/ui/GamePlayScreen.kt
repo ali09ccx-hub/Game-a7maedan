@@ -42,6 +42,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -63,7 +64,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.data.PlayerProfile
+import com.example.game.BossType
+import com.example.game.DialogueLine
 import com.example.game.GameEngine
+import com.example.game.GameStoryAndLore
 import com.example.game.LevelGenerator
 import com.example.game.PixelSoundEngine
 import com.example.game.PixelWorldCanvas
@@ -105,8 +109,16 @@ fun GamePlayScreen(
     var clearSummary by remember(stageNumber) { mutableStateOf<StageClearSummary?>(null) }
     var runKey by remember(stageNumber) { mutableStateOf(0) }
 
+    var activeCutscene by remember(stageNumber) {
+        mutableStateOf(GameStoryAndLore.introCutsceneForStage(stageNumber))
+    }
+    var cutsceneIndex by remember(stageNumber) { mutableStateOf(0) }
+    var bossDefeatQuoteShown by remember(stageNumber) { mutableStateOf(false) }
+
     BackHandler {
-        if (clearSummary != null) {
+        if (activeCutscene != null) {
+            activeCutscene = null
+        } else if (clearSummary != null) {
             onExitToMenu()
         } else {
             paused = !paused
@@ -139,9 +151,39 @@ fun GamePlayScreen(
     var frameTick by remember { mutableLongStateOf(0L) }
     var aspectRatio by remember { mutableFloatStateOf(2.0f) }
 
-    LaunchedEffect(engine, paused, clearSummary) {
+    LaunchedEffect(snapshot.boss?.alive) {
+        val b = snapshot.boss
+        if (b != null && !b.alive && !bossDefeatQuoteShown) {
+            bossDefeatQuoteShown = true
+            cutsceneIndex = 0
+            activeCutscene = listOf(
+                DialogueLine(
+                    speaker = b.type.portraitId,
+                    speakerNameAr = b.type.nameAr,
+                    speakerTitleAr = b.type.titleAr,
+                    textAr = b.type.defeatQuoteAr
+                )
+            )
+        }
+    }
+
+    LaunchedEffect(stageNumber, isMuted, paused, clearSummary) {
+        if (!isMuted && !paused && clearSummary == null) {
+            sound.startMusic(isBossStage = BossType.forStage(stageNumber) != null)
+        } else {
+            sound.stopMusic()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            sound.stopMusic()
+        }
+    }
+
+    LaunchedEffect(engine, paused, clearSummary, activeCutscene) {
         var lastNanos = 0L
-        while (!paused && clearSummary == null) {
+        while (!paused && clearSummary == null && activeCutscene == null) {
             withFrameNanos { nanos ->
                 if (lastNanos != 0L) {
                     val dt = (nanos - lastNanos) / 1_000_000_000f
@@ -343,6 +385,35 @@ fun GamePlayScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
+                }
+            }
+            // Nearby Friendly Commander Talk Prompt
+            if (activeCutscene == null) {
+                snapshot.nearbyNpc?.let { npc ->
+                    Button(
+                        onClick = {
+                            cutsceneIndex = 0
+                            activeCutscene = listOf(
+                                DialogueLine(
+                                    speaker = npc.portraitId,
+                                    speakerNameAr = npc.nameAr,
+                                    speakerTitleAr = npc.titleAr,
+                                    textAr = npc.quoteAr
+                                )
+                            )
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = KushGold, contentColor = KushObsidian),
+                        shape = PixelShapes.small,
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .testTag("npc_talk_button")
+                    ) {
+                        Text(
+                            text = "تحدث مع ${npc.nameAr}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
@@ -613,6 +684,27 @@ fun GamePlayScreen(
                     }
                 }
             }
+        }
+
+        // 7. Cinematic Commander / Boss Dialogue Cutscene Overlay
+        activeCutscene?.let { lines ->
+            CutsceneOverlay(
+                lines = lines,
+                currentIndex = cutsceneIndex,
+                sound = sound,
+                onAdvance = {
+                    if (cutsceneIndex + 1 < lines.size) {
+                        cutsceneIndex++
+                    } else {
+                        activeCutscene = null
+                        cutsceneIndex = 0
+                    }
+                },
+                onSkip = {
+                    activeCutscene = null
+                    cutsceneIndex = 0
+                }
+            )
         }
     }
 }

@@ -2,233 +2,34 @@ package com.example.game
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import kotlin.math.ceil
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 object PixelSprites {
 
-    // Palette legend for Hero:
-    // . = transparent
-    // W = White Emama / Jallabiya (#F8F9FA)
-    // S = Cream shadow (#D8D3C8)
-    // G = Kush Gold (#FFC83D)
-    // A = Amber Trim (#FF9529)
-    // D = Dark Nubian Skin (#4A2C2A)
-    // C = Glowing Cyan Eye (#00E5FF)
-    // R = Crimson Cape/Sash (#E63946)
-    // B = Dark Boots/Outline (#1A1025)
-    private val heroPalette = mapOf(
-        'W' to Color(0xFFFDF6E3),
-        'S' to Color(0xFFD5CCB8),
-        'G' to Color(0xFFFFC83D),
-        'A' to Color(0xFFFF9529),
-        'D' to Color(0xFF4A251B),
-        'C' to Color(0xFF00E5FF),
-        'R' to Color(0xFFE63946),
-        'B' to Color(0xFF1A1025)
-    )
+    private val goldBright = Color(0xFFFFC83D)
+    private val goldTrim = Color(0xFFD98218)
+    private val capeRed = Color(0xFFE63946)
+    private val capeDark = Color(0xFF7D0E1D)
+    private val cyanGlow = Color(0xFF00E5FF)
 
-    private val heroIdle = arrayOf(
-        "....WWWWWW..",
-        "...WWWWWWWW.",
-        "...WWGGGGWW.",
-        "...WWDDDDWW.",
-        "...SDDCCDD..",
-        "....DDDDD...",
-        "..RRGGGGGR..",
-        ".RRRWWWWWR..",
-        ".RRWWWWWWWR.",
-        "..RWWGGGWR..",
-        "..RWWSSWWR..",
-        "...WW..WW...",
-        "...SS..SS...",
-        "...BB..BB..."
-    )
-
-    private val heroRun1 = arrayOf(
-        "....WWWWWW..",
-        "...WWWWWWWW.",
-        "...WWGGGGWW.",
-        "...WWDDDDWW.",
-        "...SDDCCDD..",
-        "....DDDDD...",
-        ".RRRGGGGGR..",
-        "RRR.WWWWWR..",
-        "RR..WWWWW...",
-        "....WGGGWR..",
-        "...WW..SS...",
-        "..WW....WW..",
-        "..BB....SS..",
-        "........BB.."
-    )
-
-    private val heroRun2 = arrayOf(
-        "....WWWWWW..",
-        "...WWWWWWWW.",
-        "...WWGGGGWW.",
-        "...WWDDDDWW.",
-        "...SDDCCDD..",
-        "....DDDDD...",
-        "..RRGGGGGR..",
-        ".RRRWWWWWRR.",
-        ".RR.WWWWWR..",
-        "...WWGGGWR..",
-        "...SS..WW...",
-        "....WW..BB..",
-        "....BB......",
-        "............"
-    )
-
-    private val heroJump = arrayOf(
-        "....WWWWWW..",
-        "...WWWWWWWW.",
-        "...WWGGGGWW.",
-        "...WWDDDDWW.",
-        "...SDDCCDD..",
-        "....DDDDD...",
-        ".RRRGGGGGRR.",
-        "RRR.WWWWWRRR",
-        "....WWWWW...",
-        "...WWGGGWW..",
-        "..WW....WW..",
-        "..BB....BB..",
-        "............",
-        "............"
-    )
-
-    // Scorpion 10x8
-    private val scorpionPalette = mapOf(
-        'P' to Color(0xFF8E24AA),
-        'L' to Color(0xFFCE93D8),
-        'E' to Color(0xFFFF2A5F),
-        'G' to Color(0xFFFFC83D),
-        'B' to Color(0xFF1A1025)
-    )
-    private val scorpionSprite = arrayOf(
-        "......GG..",
-        ".......PP.",
-        "..LL...PP.",
-        ".L..PPPP..",
-        ".L.PPPPPE.",
-        "..PPPPPPP.",
-        "..B.B.B.B.",
-        ".........."
-    )
-
-    // Shadow Archer 10x12
-    private val archerPalette = mapOf(
-        'V' to Color(0xFF5A189A),
-        'D' to Color(0xFF240046),
-        'E' to Color(0xFFFF3366),
-        'B' to Color(0xFFFF9F1C),
-        'K' to Color(0xFF10002B)
-    )
-    private val archerSprite = arrayOf(
-        "...VVVV...",
-        "..VVVVVV..",
-        "..VDDEEV..",
-        "...DDDD...",
-        "..VVVVV.B.",
-        ".VVDDDVB..",
-        ".V.DDDV.B.",
-        "...VVVV...",
-        "...D..D...",
-        "..KK..KK.."
-    )
-
-    // Fire Imp 10x10
-    private val impPalette = mapOf(
-        'F' to Color(0xFFFF6B35),
-        'Y' to Color(0xFFFFD166),
-        'R' to Color(0xFFC1121F),
-        'E' to Color(0xFFFFFFFF),
-        'D' to Color(0xFF370617)
-    )
-    private val impSprite = arrayOf(
-        ".R......R.",
-        "RR.FFFF.RR",
-        "R.FFFFFF.R",
-        "..FFEFEF..",
-        "..FFFFFF..",
-        "..YYYYYY..",
-        "...FFFF...",
-        "..FF..FF..",
-        ".R......R."
-    )
-
-    // Stone Sentinel 12x14
-    private val sentinelPalette = mapOf(
-        'S' to Color(0xFF8D99AE),
-        'D' to Color(0xFF4A5759),
-        'G' to Color(0xFFFFC83D),
-        'E' to Color(0xFF00E5FF),
-        'K' to Color(0xFF2B2D42)
-    )
-    private val sentinelSprite = arrayOf(
-        "..GGGGGGGG..",
-        ".GSSSSSSSSG.",
-        ".GSSESSESSG.",
-        ".GSSSSSSSSG.",
-        "..DDDDDDDD..",
-        ".SSGGGGGGSS.",
-        "KSSDDDDDDSSK",
-        "KSSDDDDDDSSK",
-        "KSSGGGGGGSSK",
-        ".SSDDDDDDSS.",
-        "..DDD..DDD..",
-        "..KKK..KKK.."
-    )
-
-    // Boss 16x16 generic royal monster frame tinted by BossType colors
-    private val bossGrid = arrayOf(
-        "...CC......CC...",
-        "..CCCC....CCCC..",
-        "..CCCCCCCCCCCC..",
-        ".CPPPPPPPPPPPPC.",
-        ".CPPEEEPPPEEEPC.",
-        ".CPPPPPPPPPPPPC.",
-        ".CCPPGGGGGGPPCC.",
-        "..PPPPPPPPPPPP..",
-        ".CCPPPPPPPPPPCC.",
-        "CCPPPPGGGGPPPPCC",
-        "CPPPPPPPPPPPPPPC",
-        ".CPPPPGGGGPPPPC.",
-        "..PPPP....PPPP..",
-        "..CCCC....CCCC..",
-        ".KKKKK....KKKKK."
-    )
-
-    private val coinGrid = arrayOf(
-        "..GGGG..",
-        ".GYYYYG.",
-        "GYGGGGYG",
-        "GYGWWGYG",
-        "GYGGGGYG",
-        ".GYYYYG.",
-        "..GGGG.."
-    )
-
-    private val gemGrid = arrayOf(
-        "...CC...",
-        "..CWWC..",
-        ".CCCCCC.",
-        "CCCCCCCC",
-        ".CCCCCC.",
-        "..CCCC..",
-        "...CC..."
-    )
-
-    private val heartGrid = arrayOf(
-        ".RR..RR.",
-        "RWRRRWRR",
-        "RRRRRRRR",
-        "RRRRRRRR",
-        ".RRRRRR.",
-        "..RRRR..",
-        "...RR..."
-    )
-
+    /**
+     * Studio-grade sculpted Assassin-Prince Taharqa (rendered from 144x168 baked frames
+     * with real-time dynamic cape physics & glowing spear slash waves).
+     */
     fun drawHero(
         scope: DrawScope,
         x: Float,
@@ -237,58 +38,179 @@ object PixelSprites {
         h: Float,
         facingRight: Boolean,
         isGrounded: Boolean,
+        isWallSliding: Boolean,
         isDashing: Boolean,
         animTime: Float,
         isMoving: Boolean,
         alpha: Float = 1f,
         spearSwingProgress: Float = 0f
     ) {
-        val grid = when {
-            !isGrounded || isDashing -> heroJump
-            isMoving -> if ((animTime * 10f).toInt() % 2 == 0) heroRun1 else heroRun2
-            else -> heroIdle
-        }
-        drawPixelGrid(scope, grid, heroPalette, x, y, w, h, facingRight, alpha)
-
-        // Draw Golden Spear held or thrusting
-        val spearOffset = if (spearSwingProgress > 0f) (1f - spearSwingProgress) * 26f else 0f
+        val atlas = StudioSpriteBakery.getAtlas()
         val dir = if (facingRight) 1f else -1f
-        val startX = if (facingRight) x + w * 0.65f + spearOffset else x + w * 0.35f - spearOffset
-        val spearY = y + h * 0.48f
-        val shaftLen = 30f
-        scope.drawRect(
-            color = Color(0xFFFFC83D).copy(alpha = alpha),
-            topLeft = Offset(if (dir > 0) startX else startX - shaftLen, spearY - 2f),
-            size = Size(shaftLen, 4f)
+        val cx = x + w / 2f
+        val cy = y + h / 2f
+
+        // Ground shadow ellipse
+        if (isGrounded && alpha > 0.65f) {
+            scope.drawOval(
+                color = Color.Black.copy(alpha = 0.42f),
+                topLeft = Offset(cx - w * 0.65f, y + h - 5f),
+                size = Size(w * 1.3f, 9f)
+            )
+        }
+
+        // Dynamic real-time flowing crimson cape behind hero
+        val capeFlutter = sin(animTime * (if (isMoving || !isGrounded) 15f else 4.2f)) * 6f
+        val capeReach = if (isDashing) 40f else if (isMoving || !isGrounded) 27f else 15f
+        val capePath = Path().apply {
+            moveTo(cx - dir * 2f, y + 18f)
+            quadraticTo(
+                cx - dir * (capeReach * 0.65f),
+                y + 24f + capeFlutter * 0.4f,
+                cx - dir * (capeReach + 12f),
+                y + h - 6f + capeFlutter
+            )
+            lineTo(cx - dir * 6f, y + h - 14f)
+            close()
+        }
+        scope.drawPath(
+            path = capePath,
+            brush = Brush.linearGradient(
+                colors = listOf(capeRed.copy(alpha = alpha), capeDark.copy(alpha = alpha)),
+                start = Offset(cx, y + 18f),
+                end = Offset(cx - dir * capeReach, y + h)
+            )
         )
-        // Glowing spear tip
-        val tipX = startX + dir * shaftLen
-        scope.drawRect(
-            color = Color(0xFF00E5FF).copy(alpha = alpha),
-            topLeft = Offset(if (dir > 0) tipX else tipX - 9f, spearY - 4f),
-            size = Size(9f, 8f)
-        )
+
+        // Choose baked sculpted animation frame
+        val frame = when {
+            spearSwingProgress > 0.05f -> {
+                val idx = if (spearSwingProgress > 0.5f) 1 else 0
+                atlas.heroAttack[idx]
+            }
+            isDashing -> atlas.heroDash
+            isWallSliding -> atlas.heroWallSlide
+            !isGrounded -> atlas.heroJump
+            isMoving -> {
+                val idx = ((animTime * 11f).toInt() % atlas.heroRun.size + atlas.heroRun.size) % atlas.heroRun.size
+                atlas.heroRun[idx]
+            }
+            else -> {
+                val idx = ((animTime * 2.2f).toInt() % atlas.heroIdle.size + atlas.heroIdle.size) % atlas.heroIdle.size
+                atlas.heroIdle[idx]
+            }
+        }
+
+        // Draw baked 144x168 character scaled crisply around collider
+        val drawW = (w * 2.05f).roundToInt()
+        val drawH = (h * 1.18f).roundToInt()
+        val dstX = (cx - drawW * 0.48f).roundToInt()
+        val dstY = (y + h - drawH * 0.94f).roundToInt()
+
+        scope.scale(scaleX = if (facingRight) 1f else -1f, scaleY = 1f, pivot = Offset(cx, cy)) {
+            drawImage(
+                image = frame,
+                dstOffset = IntOffset(dstX, dstY),
+                dstSize = IntSize(drawW, drawH),
+                alpha = alpha,
+                filterQuality = FilterQuality.Medium
+            )
+        }
+
+        // Glowing golden-cyan crescent slash wave during attack
+        if (spearSwingProgress > 0.05f) {
+            val arcAlpha = (spearSwingProgress * alpha).coerceIn(0f, 1f)
+            scope.drawArc(
+                color = goldBright.copy(alpha = arcAlpha * 0.85f),
+                startAngle = if (facingRight) -55f else 125f,
+                sweepAngle = 110f,
+                useCenter = false,
+                topLeft = Offset(cx + (if (facingRight) -4f else -58f), y + 4f),
+                size = Size(64f, 56f),
+                style = Stroke(width = 7f, cap = StrokeCap.Round)
+            )
+            scope.drawArc(
+                color = cyanGlow.copy(alpha = arcAlpha),
+                startAngle = if (facingRight) -45f else 135f,
+                sweepAngle = 90f,
+                useCenter = false,
+                topLeft = Offset(cx + (if (facingRight) 2f else -62f), y + 9f),
+                size = Size(60f, 46f),
+                style = Stroke(width = 3.5f, cap = StrokeCap.Round)
+            )
+        }
     }
 
+    /**
+     * Studio-grade sculpted Enemy Warriors & Creatures
+     */
     fun drawEnemy(
         scope: DrawScope,
-        type: EnemyType,
-        x: Float,
-        y: Float,
-        w: Float,
-        h: Float,
-        facingRight: Boolean,
-        hitFlash: Float
+        e: RuntimeEnemy,
+        animTime: Float
     ) {
-        val (grid, pal) = when (type) {
-            EnemyType.SCORPION -> scorpionSprite to scorpionPalette
-            EnemyType.SHADOW_ARCHER -> archerSprite to archerPalette
-            EnemyType.FIRE_IMP -> impSprite to impPalette
-            EnemyType.STONE_SENTINEL -> sentinelSprite to sentinelPalette
+        val atlas = StudioSpriteBakery.getAtlas()
+        val frames = atlas.enemyFrames[e.type] ?: return
+        val facingRight = e.dir >= 0f
+        val cx = e.x + e.w / 2f
+        val cy = e.y + e.h / 2f
+        val speedFactor = if (e.type == EnemyType.FIRE_IMP) 11f else 7.5f
+        val frameIdx = ((animTime * speedFactor + e.phase).toInt() % frames.size + frames.size) % frames.size
+        val frame = frames[frameIdx]
+
+        // Ground shadow
+        if (e.type != EnemyType.FIRE_IMP) {
+            scope.drawOval(
+                color = Color.Black.copy(alpha = 0.38f),
+                topLeft = Offset(cx - e.w * 0.62f, e.y + e.h - 5f),
+                size = Size(e.w * 1.24f, 8f)
+            )
         }
-        drawPixelGrid(scope, grid, pal, x, y, w, h, facingRight, if (hitFlash > 0f) 0.55f else 1f)
+
+        val scaleMultW = when (e.type) {
+            EnemyType.SCORPION -> 1.45f
+            EnemyType.FIRE_IMP -> 1.45f
+            EnemyType.STONE_SENTINEL -> 1.38f
+            else -> 1.75f
+        }
+        val scaleMultH = when (e.type) {
+            EnemyType.SCORPION -> 1.35f
+            EnemyType.FIRE_IMP -> 1.35f
+            else -> 1.18f
+        }
+        val drawW = (e.w * scaleMultW).roundToInt()
+        val drawH = (e.h * scaleMultH).roundToInt()
+        val dstX = (cx - drawW * 0.48f).roundToInt()
+        val dstY = (e.y + e.h - drawH * 0.94f).roundToInt()
+        val hitFilter = if (e.hitFlash > 0f) ColorFilter.tint(Color.White.copy(alpha = 0.72f), BlendMode.SrcAtop) else null
+
+        // Windup crouch/pullback offset
+        val windupShift = if (e.aiState == EnemyAiState.WINDUP) -4f * (if (facingRight) 1f else -1f) else 0f
+
+        scope.scale(scaleX = if (facingRight) 1f else -1f, scaleY = 1f, pivot = Offset(cx, cy)) {
+            drawImage(
+                image = frame,
+                dstOffset = IntOffset((dstX + windupShift).roundToInt(), dstY),
+                dstSize = IntSize(drawW, drawH),
+                colorFilter = hitFilter,
+                filterQuality = FilterQuality.Medium
+            )
+        }
+
+        // Crisp tactical AI indicators above enemies
+        if (e.aiState == EnemyAiState.WINDUP) {
+            scope.drawCircle(Color(0xFFFF2A5F).copy(alpha = 0.35f), radius = 12f, center = Offset(cx, e.y - 16f))
+            scope.drawCircle(Color(0xFFFF2A5F), radius = 6.5f, center = Offset(cx, e.y - 16f))
+        } else if (e.alertFlashTimer > 0f) {
+            scope.drawCircle(goldBright.copy(alpha = 0.3f), radius = 10f, center = Offset(cx, e.y - 16f))
+            scope.drawLine(goldBright, Offset(cx, e.y - 23f), Offset(cx, e.y - 14f), strokeWidth = 3.5f, cap = StrokeCap.Round)
+            scope.drawCircle(goldBright, radius = 2.2f, center = Offset(cx, e.y - 10f))
+        }
     }
 
+    /**
+     * Towering Studio Boss Titans (196x216 baked cel-shaded models + dynamic aura halo)
+     */
     fun drawBoss(
         scope: DrawScope,
         bossType: BossType,
@@ -298,79 +220,165 @@ object PixelSprites {
         h: Float,
         facingRight: Boolean,
         enraged: Boolean,
-        hitFlash: Float
+        isWindingUp: Boolean,
+        hitFlash: Float,
+        animTime: Float
     ) {
-        val palette = mapOf(
-            'P' to if (hitFlash > 0f) Color.White else bossType.primaryColor,
-            'C' to if (enraged) Color(0xFFFF2A5F) else bossType.glowColor,
-            'E' to if (enraged) Color.Yellow else Color.White,
-            'G' to Color(0xFFFFC83D),
-            'K' to Color(0xFF14091E)
-        )
-        drawPixelGrid(scope, bossGrid, palette, x, y, w, h, facingRight, 1f)
-    }
+        val atlas = StudioSpriteBakery.getAtlas()
+        val frame = atlas.bossFrames[bossType] ?: return
+        val cx = x + w / 2f
+        val cy = y + h / 2f
+        val auraCol = if (enraged) Color(0xFFFF2A5F) else bossType.glowColor
+        val pulse = sin(animTime * 8f) * 5f
+        val breathe = sin(animTime * 3.5f) * 3f
 
-    fun drawCollectible(scope: DrawScope, type: CollectibleType, x: Float, y: Float, size: Float) {
-        when (type) {
-            CollectibleType.COIN -> drawPixelGrid(
-                scope,
-                coinGrid,
-                mapOf(
-                    'G' to Color(0xFFFF9529),
-                    'Y' to Color(0xFFFFD166),
-                    'W' to Color(0xFFFFF8D6)
+        // Ground shadow
+        scope.drawOval(
+            color = Color.Black.copy(alpha = 0.48f),
+            topLeft = Offset(cx - w * 0.65f, y + h - 8f),
+            size = Size(w * 1.3f, 14f)
+        )
+
+        // Glowing Mythic Boss Halo
+        if (enraged || isWindingUp) {
+            scope.drawOval(
+                brush = Brush.radialGradient(
+                    colors = listOf(auraCol.copy(alpha = 0.36f), Color.Transparent),
+                    center = Offset(cx, cy),
+                    radius = w * 0.85f
                 ),
-                x, y, size, size, true, 1f
+                topLeft = Offset(x - 24f - pulse, y - 16f - pulse),
+                size = Size(w + 48f + pulse * 2f, h + 32f + pulse * 2f)
             )
-            CollectibleType.GEM -> drawPixelGrid(
-                scope,
-                gemGrid,
-                mapOf(
-                    'C' to Color(0xFF00E5FF),
-                    'W' to Color(0xFFE0FBFC)
-                ),
-                x, y, size, size, true, 1f
-            )
-            CollectibleType.HEART -> drawPixelGrid(
-                scope,
-                heartGrid,
-                mapOf(
-                    'R' to Color(0xFFE63946),
-                    'W' to Color(0xFFFFCCD5)
-                ),
-                x, y, size, size, true, 1f
+        }
+
+        val drawW = (w * 1.48f).roundToInt()
+        val drawH = (h * 1.24f).roundToInt()
+        val dstX = (cx - drawW * 0.5f).roundToInt()
+        val dstY = (y + h - drawH * 0.94f + breathe).roundToInt()
+        val hitFilter = if (hitFlash > 0f) ColorFilter.tint(Color.White.copy(alpha = 0.78f), BlendMode.SrcAtop) else null
+
+        scope.scale(scaleX = if (facingRight) 1f else -1f, scaleY = 1f, pivot = Offset(cx, cy)) {
+            drawImage(
+                image = frame,
+                dstOffset = IntOffset(dstX, dstY),
+                dstSize = IntSize(drawW, drawH),
+                colorFilter = hitFilter,
+                filterQuality = FilterQuality.Medium
             )
         }
     }
 
-    private fun drawPixelGrid(
-        scope: DrawScope,
-        grid: Array<String>,
-        palette: Map<Char, Color>,
-        x: Float,
-        y: Float,
-        width: Float,
-        height: Float,
-        facingRight: Boolean,
-        alpha: Float
-    ) {
-        val rows = grid.size
-        val cols = grid[0].length
-        val pxW = width / cols
-        val pxH = height / rows
-        val drawW = ceil(pxW)
-        val drawH = ceil(pxH)
+    /**
+     * Friendly Commanders & Scouts standing in levels
+     */
+    fun drawNpc(scope: DrawScope, npc: LevelNpc, animTime: Float) {
+        val atlas = StudioSpriteBakery.getAtlas()
+        val sprite = atlas.npcSprites[npc.portraitId]
+            ?: atlas.npcSprites[SpeakerPortraitId.COMMANDER_PIYE]
+            ?: return
+        val cx = npc.x
+        val bob = sin(animTime * 2.5f + npc.id) * 2f
 
-        for (r in 0 until rows) {
-            val rowStr = grid[r]
-            for (c in 0 until cols) {
-                val ch = rowStr[if (facingRight) c else (cols - 1 - c)]
-                if (ch == '.') continue
-                val color = palette[ch] ?: continue
-                scope.drawRect(
-                    color = if (alpha < 1f) color.copy(alpha = alpha) else color,
-                    topLeft = Offset(x + c * pxW, y + r * pxH),
-                    size = Size(drawW, drawH)
+        scope.drawOval(
+            color = Color.Black.copy(alpha = 0.38f),
+            topLeft = Offset(cx - 22f, npc.y - 5f),
+            size = Size(44f, 8f)
+        )
+        scope.drawImage(
+            image = sprite,
+            dstOffset = IntOffset((cx - 38f).roundToInt(), (npc.y - 80f + bob).roundToInt()),
+            dstSize = IntSize(76, 86),
+            filterQuality = FilterQuality.Medium
+        )
+
+        // Floating Golden Dialogue Signifier
+        val bubbleY = npc.y - 98f + sin(animTime * 5f) * 3.5f
+        scope.drawOval(
+            color = Color(0xFFFDF6E3),
+            topLeft = Offset(cx - 17f, bubbleY),
+            size = Size(34f, 18f)
+        )
+        scope.drawOval(
+            color = goldTrim,
+            topLeft = Offset(cx - 17f, bubbleY),
+            size = Size(34f, 18f),
+            style = Stroke(width = 2f)
+        )
+        scope.drawCircle(capeRed, radius = 2.4f, center = Offset(cx - 7f, bubbleY + 9f))
+        scope.drawCircle(capeRed, radius = 2.4f, center = Offset(cx, bubbleY + 9f))
+        scope.drawCircle(capeRed, radius = 2.4f, center = Offset(cx + 7f, bubbleY + 9f))
+    }
+
+    /**
+     * Baked Sculpted Clay Jars & Supply Crates
+     */
+    fun drawBreakable(scope: DrawScope, br: RuntimeBreakable) {
+        if (!br.intact) return
+        val atlas = StudioSpriteBakery.getAtlas()
+        val x = br.base.x
+        val y = br.base.y
+        scope.drawOval(Color.Black.copy(alpha = 0.35f), Offset(x - 16f, y - 4f), Size(32f, 6f))
+        if (br.base.type == BreakableType.CLAY_JAR) {
+            scope.drawImage(
+                image = atlas.clayJar,
+                dstOffset = IntOffset((x - 18f).roundToInt(), (y - 38f).roundToInt()),
+                dstSize = IntSize(36, 42),
+                filterQuality = FilterQuality.Medium
+            )
+        } else {
+            scope.drawImage(
+                image = atlas.supplyCrate,
+                dstOffset = IntOffset((x - 18f).roundToInt(), (y - 36f).roundToInt()),
+                dstSize = IntSize(36, 36),
+                filterQuality = FilterQuality.Medium
+            )
+        }
+    }
+
+    fun drawCollectible(scope: DrawScope, type: CollectibleType, x: Float, y: Float, size: Float) {
+        val cx = x + size / 2f
+        val cy = y + size / 2f
+        when (type) {
+            CollectibleType.COIN -> {
+                scope.drawCircle(goldBright.copy(alpha = 0.25f), radius = size * 0.65f, center = Offset(cx, cy))
+                scope.drawCircle(goldTrim, radius = size * 0.50f, center = Offset(cx, cy))
+                scope.drawCircle(goldBright, radius = size * 0.39f, center = Offset(cx, cy))
+                scope.drawCircle(Color(0xFFFFF8D6), radius = size * 0.17f, center = Offset(cx - size * 0.1f, cy - size * 0.1f))
+            }
+            CollectibleType.GEM -> {
+                scope.drawCircle(cyanGlow.copy(alpha = 0.28f), radius = size * 0.7f, center = Offset(cx, cy))
+                val p = Path().apply {
+                    moveTo(cx, y)
+                    lineTo(x + size, cy)
+                    lineTo(cx, y + size)
+                    lineTo(x, cy)
+                    close()
+                }
+                scope.drawPath(
+                    p,
+                    Brush.linearGradient(
+                        colors = listOf(Color.White, cyanGlow, Color(0xFF0077B6)),
+                        start = Offset(x, y),
+                        end = Offset(x + size, y + size)
+                    )
+                )
+            }
+            CollectibleType.HEART -> {
+                scope.drawCircle(capeRed.copy(alpha = 0.28f), radius = size * 0.68f, center = Offset(cx, cy))
+                val p = Path().apply {
+                    moveTo(cx, y + size * 0.92f)
+                    cubicTo(x - size * 0.1f, y + size * 0.55f, x, y + size * 0.08f, cx, y + size * 0.32f)
+                    cubicTo(x + size, y + size * 0.08f, x + size * 1.1f, y + size * 0.55f, cx, y + size * 0.92f)
+                    close()
+                }
+                scope.drawPath(
+                    p,
+                    Brush.radialGradient(
+                        colors = listOf(Color(0xFFFF758F), capeRed, capeDark),
+                        center = Offset(cx - size * 0.12f, y + size * 0.36f),
+                        radius = size * 0.7f
+                    )
                 )
             }
         }
